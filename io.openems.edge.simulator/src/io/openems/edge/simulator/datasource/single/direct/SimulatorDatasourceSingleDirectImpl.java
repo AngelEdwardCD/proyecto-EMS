@@ -46,7 +46,7 @@ public class SimulatorDatasourceSingleDirectImpl extends AbstractCsvDatasource
 	@Activate
 	private void activate(ComponentContext context, Config config) throws NumberFormatException, IOException {
 		this.config = config;
-		super.activate(context, config.id(), config.alias(), config.enabled(), config.timeDelta());
+		super.activate(context, config.id(), config.alias(), config.enabled(), -1);
 	}
 
 	@Override
