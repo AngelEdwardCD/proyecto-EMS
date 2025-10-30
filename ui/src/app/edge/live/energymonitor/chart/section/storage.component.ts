@@ -1,42 +1,18 @@
 // @ts-strict-ignore
-import { animate, state, style, transition, trigger } from "@angular/animations";
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
+import { Subscription } from "rxjs";
 import { CurrentData } from "src/app/shared/components/edge/currentdata";
 import { UnitvaluePipe } from "src/app/shared/pipe/unitvalue/unitvalue.pipe";
 import { Service, Utils } from "../../../../../shared/shared";
 import { DefaultTypes } from "../../../../../shared/type/defaulttypes";
 import { AbstractSection, EnergyFlow, Ratio, SvgEnergyFlow, SvgSquare, SvgSquarePosition } from "./abstractsection.component";
+import { AnimationService } from "./animation.service";
 
 @Component({
     selector: "[storagesection]",
     templateUrl: "./storage.component.html",
-    animations: [
-        trigger("Discharge", [
-            state("show", style({
-                opacity: 0.4,
-                transform: "translateY(0)",
-            })),
-            state("hide", style({
-                opacity: 0.1,
-                transform: "translateY(-17%)",
-            })),
-            transition("show => hide", animate("650ms ease-out")),
-            transition("hide => show", animate("0ms ease-in")),
-        ]),
-        trigger("Charge", [
-            state("show", style({
-                opacity: 0.1,
-                transform: "translateY(0)",
-            })),
-            state("hide", style({
-                opacity: 0.4,
-                transform: "translateY(17%)",
-            })),
-            transition("show => hide", animate("650ms ease-out")),
-            transition("hide => show", animate("0ms ease-out")),
-        ]),
-    ],
+    styleUrls: ["../animation.scss"],
     standalone: false,
 })
 export class StorageSectionComponent extends AbstractSection implements OnInit, OnDestroy {
@@ -47,7 +23,7 @@ export class StorageSectionComponent extends AbstractSection implements OnInit, 
     private socValue: number;
     private unitpipe: UnitvaluePipe;
     // animation variable to stop animation on destroy
-    private startAnimation = null;
+    private subShow: Subscription;
     private showChargeAnimation: boolean = false;
     private showDischargeAnimation: boolean = false;
 
@@ -55,8 +31,9 @@ export class StorageSectionComponent extends AbstractSection implements OnInit, 
         translate: TranslateService,
         protected override service: Service,
         unitpipe: UnitvaluePipe,
+        private animationService: AnimationService,
     ) {
-        super("EDGE.INDEX.ENERGYMONITOR.STORAGE", "down", "#009846", translate, service, "Storage");
+        super("EDGE.INDEX.ENERGYMONITOR.STORAGE", "down", "var(--ion-color-success)", translate, service, "Storage");
         this.unitpipe = unitpipe;
     }
 
@@ -70,24 +47,30 @@ export class StorageSectionComponent extends AbstractSection implements OnInit, 
 
     ngOnInit() {
         this.adjustFillRefbyBrowser();
+        this.subShow = this.animationService.toggleAnimation$.subscribe((show) => {
+            this.showChargeAnimation = !show;
+            this.showDischargeAnimation = show;
+        });
     }
 
     ngOnDestroy() {
-        clearInterval(this.startAnimation);
+        this.subShow?.unsubscribe();
+    }
+
+    getChargeAnimationClass(): string {
+        return this.showChargeAnimation ? "storage-charge-show" : "storage-charge-hide";
+    }
+
+    getDischargeAnimationClass(): string {
+        return this.showDischargeAnimation ? "storage-discharge-show" : "storage-discharge-hide";
     }
 
     toggleCharge() {
-        this.startAnimation = setInterval(() => {
-            this.showChargeAnimation = !this.showChargeAnimation;
-        }, this.animationSpeed);
         this.chargeAnimationTrigger = true;
         this.dischargeAnimationTrigger = false;
     }
 
     toggleDischarge() {
-        setInterval(() => {
-            this.showDischargeAnimation = !this.showDischargeAnimation;
-        }, this.animationSpeed);
         this.chargeAnimationTrigger = false;
         this.dischargeAnimationTrigger = true;
     }
